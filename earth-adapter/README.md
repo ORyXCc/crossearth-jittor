@@ -1,56 +1,30 @@
 # Earth-Adapter
 
-## 环境配置
-
-准备 Python 3.10 和支持 CUDA 的 NVIDIA GPU，确保 `nvcc` 可用。从仓库根目录进入 `earth-adapter/`，后续命令均在该目录执行。
+在仓库根目录运行。以域泛化（DG）的 Potsdam RGB → Vaihingen 为例。[安装](../README.md#install) · [数据准备](../docs/data.md) · [全部权重](../docs/weights.md#earth-adapter-及共享骨干)
 
 ```bash
-cd earth-adapter
-python -m pip install -r ../requirements.txt 'huggingface_hub>=0.34'
-export NVCC_PREPEND_FLAGS="--pre-include=array ${NVCC_PREPEND_FLAGS:-}"
+hf download OryXcc/Earth-Adapter-Jittor dinov2_earth_patch16.pth dg_p2v.pth \
+  --local-dir earth-adapter/checkpoints
 ```
-
-## 下载权重
-
-以 DG Potsdam → Vaihingen 为例，下载共享骨干与任务权重。
-
-```bash
-hf download OryXcc/Earth-Adapter-Jittor dinov2_earth_patch16.pth dg_p2v.pth --local-dir checkpoints
-```
-
-[全部 Jittor 权重](https://huggingface.co/OryXcc/Earth-Adapter-Jittor) · [原项目数据准备说明](https://github.com/VisionXLab/Earth-Adapter#-dataset-preparation)
 
 ## 单图推理
 
-将下例中的 `image.png` 替换为一张 512×512 三通道影像的路径，运行后得到类别 ID 图 `mask.png`。
-
 ```bash
-python - <<'PY'
-import json
-from pathlib import Path
-import jittor as jt
-import numpy as np
-from PIL import Image
-from earth_adapter.datasets.tiles import normalize_rgb
-from earth_adapter.models.segmentors.earth_adapter import EarthSegmenter
-
-jt.flags.use_cuda = 1
-cfg = json.loads(Path("configs/DG/dinov2/earth_adapter/pr2vi.json").read_text())
-with Image.open("image.png") as image:
-    x = normalize_rgb(np.asarray(image.convert("RGB")), cfg["mean"], cfg["std"])
-with jt.no_grad():
-    model = EarthSegmenter(cfg, "checkpoints").eval()
-    mask = model(jt.array(x)).numpy()[0].argmax(0).astype("uint8")
-Image.fromarray(mask).save("mask.png")
-PY
+python -m earth-adapter.predict --config earth-adapter/configs/DG/dinov2/earth_adapter/pr2vi.json \
+  --image data/Geo_dataset/vaihingen/img_dir/val/area10_0_2045_512_2557.png \
+  --output work_dirs/earth_adapter_dg_pr2vi.png
 ```
 
-## 完整评测
-
-先按[数据说明](../docs/data.md)下载作者提供的 512×512 验证图块，并将[共享骨干和任务权重](../docs/weights.md)放入本目录的 `checkpoints/`。在 `earth-adapter/` 下运行以下命令。
+## 评测
 
 ```bash
-python tools/test.py configs/DG/dinov2/earth_adapter/pr2vi.json --data-root ../data/Geo_dataset
+python -m earth-adapter.evaluate --config earth-adapter/configs/DG/dinov2/earth_adapter/pr2vi.json \
+  --data-root data/Geo_dataset --output work_dirs/earth_adapter_dg_pr2vi.json
 ```
 
-选择 DA 或 DG 配置目录，任务名为 `pr2vi`、`vi2pr`、`r2u`、`u2r`。前两项分别使用对应设置的 `p2v` 和 `v2p` 权重，完整文件名见权重表。
+| 方向 | DA 配置与权重 | DG 配置与权重 |
+| --- | --- | --- |
+| Potsdam RGB → Vaihingen | [pr2vi.json](configs/DA/dinov2/earth_adapter/pr2vi.json) · `da_p2v.pth` | [pr2vi.json](configs/DG/dinov2/earth_adapter/pr2vi.json) · `dg_p2v.pth` |
+| Vaihingen → Potsdam RGB | [vi2pr.json](configs/DA/dinov2/earth_adapter/vi2pr.json) · `da_v2p.pth` | [vi2pr.json](configs/DG/dinov2/earth_adapter/vi2pr.json) · `dg_v2p.pth` |
+| Rural → Urban | [r2u.json](configs/DA/dinov2/earth_adapter/r2u.json) · `da_r2u.pth` | [r2u.json](configs/DG/dinov2/earth_adapter/r2u.json) · `dg_r2u.pth` |
+| Urban → Rural | [u2r.json](configs/DA/dinov2/earth_adapter/u2r.json) · `da_u2r.pth` | [u2r.json](configs/DG/dinov2/earth_adapter/u2r.json) · `dg_u2r.pth` |

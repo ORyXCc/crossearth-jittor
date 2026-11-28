@@ -1,0 +1,24 @@
+{
+  "classes": [
+    "background",
+    "building",
+    "road",
+    "water",
+    "barren",
+    "forest",
+    "agricultural"
+  ],
+  "mean": [
+    123.675,
+    116.28,
+    103.53
+  ],
+  "std": [
+    58.395,
+    57.12,
+    57.375
+  ],
+  "images": "loveda_uda/urban/val/img_dir",
+  "masks": "loveda_uda/urban/val/ann_dir",
+  "tiles": 2708
+}

@@ -4,15 +4,19 @@
 
 CrossEarth-Jittor 是基于 Jittor 的 CrossEarth 系列库，用于跨域遥感影像语义分割。[Jittor](https://github.com/Jittor/jittor) · [CrossEarth 系列](https://crossearth.cn/)
 
+[CrossEarth](crossearth/) · [CrossEarth-SAR-L](crossearth-sar/) · [CrossEarth-Gate](crossearth-gate/) · [Earth-Adapter](earth-adapter/)
+
 ## Install
 
-下载本仓库源码，在根目录创建 Python 3.10 环境并安装依赖。以下示例使用 Linux、NVIDIA GPU、C++ 编译器和 CUDA 工具链（含 `nvcc`）。
+以下示例使用 Linux、NVIDIA GPU、C++ 编译器和 CUDA 工具链（含 `nvcc`）。
 
 ```bash
+git clone https://github.com/ORyXCc/crossearth-jittor.git
+cd crossearth-jittor
 conda create -n crossearth-jittor python=3.10 -y
 conda activate crossearth-jittor
 export NVCC_PREPEND_FLAGS="--pre-include=array ${NVCC_PREPEND_FLAGS:-}"
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt 'huggingface_hub>=0.34'
 ```
 
 ## Getting Started
@@ -33,7 +37,6 @@ python -m pip install -r requirements.txt
 从 Hugging Face 下载 Rural → Urban 的 Jittor 权重。
 
 ```bash
-python -m pip install 'huggingface_hub>=0.34'
 hf download OryXcc/CrossEarth-Jittor loveda_r2u.pth --local-dir checkpoints
 ```
 
@@ -55,8 +58,6 @@ python -m crossearth.evaluate --checkpoint checkpoints/loveda_r2u.pth \
   --config crossearth/configs/loveda_r2u.json --data-root data/LoveDA/Val/Urban \
   --output work_dirs/loveda_r2u.json
 ```
-
-其他模型和迁移方向的命令见各模型的使用说明。[CrossEarth、SAR-L 和 Gate](crossearth/README.md) · [Earth-Adapter](earth-adapter/README.md)
 
 ### V100 推理结果
 

@@ -13,14 +13,11 @@ def convert_dinov2(source, output, variant, torch_python=sys.executable):
     if output == source or output.suffix != ".pth":
         raise ValueError("Choose a separate .pth output file")
     import jittor as jt
+    from crossearth_core.backbones.dino_v2 import DINOv2
+    from crossearth_core.backbones.moa_dino import EarthPatch16
+    from crossearth_core.weights import check_state
+
     here = Path(__file__).resolve().parent
-    sys.path.insert(0, str(here.parent / "earth-adapter"))
-    try:
-        from earth_adapter.models.backbones.moa_dino import EarthPatch16
-        from earth_adapter.models.backbones.dino_v2 import DINOv2
-        from earth_adapter.weights import check_state
-    finally:
-        sys.path.pop(0)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp, jt.flag_scope(use_cuda=0):
         converted = Path(tmp) / output.name

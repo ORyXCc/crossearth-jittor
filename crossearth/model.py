@@ -4,7 +4,9 @@ from pathlib import Path
 import jittor as jt
 from jittor import nn
 
-from ._shared import EarthPatch16, Mask2FormerHead, check_state
+from crossearth_core.backbones.moa_dino import EarthPatch16
+from crossearth_core.decode_heads.mask2former import Mask2FormerHead
+from crossearth_core.weights import check_state
 
 
 class LoRAReins(nn.Module):
