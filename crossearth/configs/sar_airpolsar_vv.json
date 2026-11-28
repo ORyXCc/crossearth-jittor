@@ -1,0 +1,26 @@
+{
+  "classes": [
+    "water",
+    "vegetation",
+    "ground",
+    "road",
+    "building",
+    "mountain"
+  ],
+  "mean": [
+    123.675,
+    116.28,
+    103.53
+  ],
+  "std": [
+    58.395,
+    57.12,
+    57.375
+  ],
+  "images": "image_vv",
+  "masks": "gt",
+  "suffix": ".tiff",
+  "tiles": 309,
+  "tile_size": 512,
+  "reduce_zero_label": false
+}

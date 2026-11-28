@@ -1,0 +1,36 @@
+{
+  "task": "dg_p2v",
+  "adapter": {
+    "cutoff_ratio": 0.3,
+    "dim": 24,
+    "fft_layer": [
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ]
+  },
+  "classes": [
+    "impervious_surface",
+    "building",
+    "low_vegetation",
+    "tree",
+    "car",
+    "clutter"
+  ],
+  "mean": [
+    123.675,
+    116.28,
+    103.53
+  ],
+  "std": [
+    58.395,
+    57.12,
+    57.375
+  ],
+  "images": "vaihingen/img_dir/val",
+  "masks": "vaihingen/ann_dir/val",
+  "tiles": 398
+}

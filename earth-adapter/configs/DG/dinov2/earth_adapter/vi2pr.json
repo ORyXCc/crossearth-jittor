@@ -1,0 +1,36 @@
+{
+  "task": "dg_v2p",
+  "adapter": {
+    "cutoff_ratio": 0.3,
+    "dim": 64,
+    "fft_layer": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "classes": [
+    "impervious_surface",
+    "building",
+    "low_vegetation",
+    "tree",
+    "car",
+    "clutter"
+  ],
+  "mean": [
+    123.675,
+    116.28,
+    103.53
+  ],
+  "std": [
+    58.395,
+    57.12,
+    57.375
+  ],
+  "images": "potsdamRGB/img_dir/val",
+  "masks": "potsdamRGB/ann_dir/val",
+  "tiles": 2016
+}
