@@ -158,7 +158,7 @@ CrossEarth-Gate 和 Earth-Adapter 均在 Potsdam RGB → Vaihingen IRRG 任务�
 
 **与论文训练设置的差异**
 
-- **CrossEarth-Gate** 沿用论文的 512×512 图块、有效批量 2 和 20,000 步训练。PyTorch 每步处理 2 对源域与目标域图块，Jittor 每次处理 1 对，累积 2 次再更新。论文正文给出的解码器和适配模块学习率为 `1e-5`，两端复现均采用作者 P2V 公开配置的 `1e-4`。[论文实验设置](https://arxiv.org/html/2511.20302v3) · [作者 P2V 配置](https://github.com/ShileiCao/CrossEarth-Gate/blob/main/configs/DA/dinov2/crossearth_gate/pr2vi.py#L27)
+- **CrossEarth-Gate** 使用 512×512 图块，有效批量为 2，共训练 20,000 步。PyTorch 每步处理 2 对源域与目标域图块，Jittor 每次处理 1 对，累积 2 次再更新。两种框架的解码器和适配模块均使用 `1e-4` 学习率。[作者 P2V 配置](https://github.com/ShileiCao/CrossEarth-Gate/blob/main/configs/DA/dinov2/crossearth_gate/pr2vi.py#L27)
 - **Earth-Adapter** 沿用作者的 P2V 域泛化配置，训练 20,000 步。PyTorch 每步处理 4 张源域图块，Jittor 逐张累积 4 次再更新。论文表 1 的 P2V 结果对应作者第 6,000 步的最佳检查点，本表取第 20,000 步。[论文表 1](https://arxiv.org/html/2504.06220v3) · [作者训练日志](https://github.com/VisionXLab/Earth-Adapter/blob/main/training_log/dg_p2v.log#L5233)
 
 ## Notice
