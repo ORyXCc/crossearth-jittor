@@ -9,7 +9,7 @@
 | 项目与官方代码 | 论文与发表信息 | 本仓库 Jittor 入口 |
 | --- | --- | --- |
 | [CrossEarth](https://github.com/VisionXLab/CrossEarth) | [IEEE TPAMI](https://doi.org/10.1109/TPAMI.2025.3649001)，2025 年录用，2026 年 5 月刊发 | [指南](crossearth/README.md) · [推理](crossearth/predict.py) · [测试](crossearth/evaluate.py) · [训练](crossearth/train.py) |
-| [CrossEarth-SAR](https://github.com/VisionXLab/CrossEarth-SAR) | [AAAI 2027 under review](https://arxiv.org/abs/2603.12008) | [SAR-L 指南](crossearth-sar/README.md) · [推理](crossearth-sar/predict.py) · [测试](crossearth-sar/evaluate.py) · [训练](crossearth-sar/train.py) |
+| [CrossEarth-SAR](https://github.com/VisionXLab/CrossEarth-SAR) |	arXiv 预印本，2026 (https://arxiv.org/abs/2603.12008) | [SAR-L 指南](crossearth-sar/README.md) · [推理](crossearth-sar/predict.py) · [测试](crossearth-sar/evaluate.py) · [训练](crossearth-sar/train.py) |
 | [CrossEarth-Gate](https://github.com/ShileiCao/CrossEarth-Gate) | [CVPR 2026](https://openaccess.thecvf.com/content/CVPR2026/html/Cao_CrossEarth-Gate_Fisher-Guided_Adaptive_Tuning_Engine_for_Efficient_Adaptation_of_Cross-Domain_CVPR_2026_paper.html) | [指南](crossearth-gate/README.md) · [推理](crossearth-gate/predict.py) · [测试](crossearth-gate/evaluate.py) · [训练](crossearth-gate/train.py) |
 | [Earth-Adapter](https://github.com/VisionXLab/Earth-Adapter) | [AAAI 2026](https://doi.org/10.1609/aaai.v40i6.42498) | [指南](earth-adapter/README.md) · [推理](earth-adapter/predict.py) · [测试](earth-adapter/evaluate.py) · [训练](earth-adapter/train.py) |
 
