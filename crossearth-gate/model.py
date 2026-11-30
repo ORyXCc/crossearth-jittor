@@ -1,4 +1,4 @@
-"""CrossEarth-Gate inference with a shared DINOv2 backbone and per-task adapters."""
+"""CrossEarth-Gate with a shared DINOv2 backbone and per-task adapters."""
 from functools import partial
 
 import jittor as jt
@@ -77,6 +77,33 @@ class CrossEarthGate(nn.Module):
         self.decode_head = Mask2FormerHead(num_classes)
 
     @classmethod
+    def from_backbone(cls, backbone, num_classes, adapter_dim, earth_dim, cutoff_ratio, scale, lora_alpha):
+        model = cls(num_classes, adapter_dim, earth_dim, cutoff_ratio)
+        shared = jt.load(str(backbone))
+        check_tensors(model.shared_variables(), shared)
+        model.backbone.load_parameters(shared)
+        for block in model.backbone.blocks:
+            qkv = block.attn.qkv
+            jt.init.invariant_uniform_(qkv.lora_A)
+            jt.init.constant_(qkv.lora_B, 0)
+            jt.init.constant_(qkv.lora_scaling, lora_alpha / adapter_dim)
+            jt.init.constant_(block.adapter23_scale, scale)
+            jt.init.constant_(block.adapter1.scale, scale)
+            for adapter in (block.adapter1, block.adapter2, block.adapter3, block.adapter23):
+                jt.init.constant_(adapter.project_down.bias, 0)
+                jt.init.constant_(adapter.project_up.weight, 0)
+                jt.init.constant_(adapter.project_up.bias, 0)
+        model.decode_head.init_training_weights()
+        return model
+
+    def shared_variables(self):
+        return {k: v for k, v in self.backbone.state_dict().items() if ".adapter" not in k and ".lora_" not in k}
+
+    def task_variables(self):
+        return {k: v for k, v in self.state_dict().items() if k.startswith("decode_head.")
+                or ".adapter" in k or ".lora_" in k or k.endswith(".attn.qkv.bias")}
+
+    @classmethod
     def from_checkpoint(cls, path, backbone):
         payload = jt.load(str(path))
         task = payload["state_dict"]
@@ -85,12 +112,8 @@ class CrossEarthGate(nn.Module):
                     task[first + "adapter1.project_down.weight"].shape[0],
                     task[first + "adapter2.project_down.weight"].shape[0], payload["cutoff_ratio"])
         shared = jt.load(str(backbone))
-        expected_base = {k: v for k, v in model.backbone.state_dict().items()
-                         if ".adapter" not in k and ".lora_" not in k}
-        expected_task = {k: v for k, v in model.state_dict().items() if k.startswith("decode_head.")
-                         or ".adapter" in k or ".lora_" in k or k.endswith(".attn.qkv.bias")}
-        check_tensors(expected_base, shared)
-        check_tensors(expected_task, task)
+        check_tensors(model.shared_variables(), shared)
+        check_tensors(model.task_variables(), task)
         # The upstream test runner initializes DINOv2 first, then loads the task.
         # Its trained QKV biases occur in both state dicts and must take precedence.
         params = {"backbone." + k: v for k, v in shared.items()}
@@ -98,7 +121,7 @@ class CrossEarthGate(nn.Module):
         model.load_parameters(params)
         return model.eval()
 
-    def execute(self, image):
+    def execute(self, image, *, return_stages=False):
         if tuple(image.shape[1:]) != (3, self.tile_size, self.tile_size):
             raise ValueError("CrossEarth-Gate expects normalized NCHW 512x512 tiles")
-        return self.decode_head(self.backbone(image), output_size=image.shape[-2:])
+        return self.decode_head(self.backbone(image), output_size=image.shape[-2:], return_stages=return_stages)

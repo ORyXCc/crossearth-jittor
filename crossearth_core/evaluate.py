@@ -12,20 +12,27 @@ from .models import load_model
 from .tiles import load_tile, validation_tiles
 
 
-def evaluate(checkpoint, data_root, config, pred_dir=None, *, variant="crossearth", backbone=None):
-    classes = config["classes"]
-    n = len(classes)
+def evaluate(checkpoint, data_root, config, pred_dir=None, *, variant="crossearth", backbone=None, task_weights=None):
+    images = data_root / config["images"]
+    if pred_dir and pred_dir.resolve() in (images.resolve(), (data_root / config["masks"]).resolve()):
+        raise ValueError("Use a prediction directory separate from the images and annotations")
     pairs = list(validation_tiles(data_root, config))
+    with jt.no_grad():
+        model = load_model(variant, checkpoint, backbone, config=config, task_weights=task_weights)
+    return evaluate_model(model, pairs, config, pred_dir=pred_dir, image_root=images)
+
+
+def evaluate_model(model, pairs, config, *, pred_dir=None, image_root=None):
+    """Evaluate a loaded model on the selected pairs in the dataset's class order."""
     if not pairs:
         raise ValueError("Empty evaluation split")
-    image_root = data_root / config["images"]
-    if pred_dir and pred_dir.resolve() in (image_root.resolve(), (data_root / config["masks"]).resolve()):
-        raise ValueError("Use a prediction directory separate from the images and annotations")
+    classes = config["classes"]
+    n = len(classes)
+    if (model.tile_size, model.num_classes) != (config.get("tile_size", 512), n):
+        raise ValueError("Dataset tile size or class count does not match the checkpoint")
     hist = np.zeros((n, n), dtype=np.int64)
     with jt.no_grad():
-        model = load_model(variant, checkpoint, backbone, config=config)
-        if (model.tile_size, model.num_classes) != (config.get("tile_size", 512), n):
-            raise ValueError("Dataset tile size or class count does not match the checkpoint")
+        model.eval()
         for i, (image, mask) in enumerate(pairs, 1):
             tile, label = load_tile(image, mask, config)
             scores = model(jt.array(tile)).numpy()
@@ -74,7 +81,7 @@ def main(variant=None):
     jt.flags.amp_level = 0
     jt.flags.use_tensorcore = 0
     metrics = evaluate(args.checkpoint, args.data_root, json.loads(config_path.read_text()), args.pred_dir,
-                       variant=args.variant, backbone=args.backbone)
+                       variant=args.variant, backbone=args.backbone, task_weights=args.task_weights)
     result = json.dumps(metrics, indent=2, allow_nan=False)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

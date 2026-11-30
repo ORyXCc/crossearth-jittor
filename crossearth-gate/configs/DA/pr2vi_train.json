@@ -1,0 +1,25 @@
+{
+  "task": "gate_pr2vi",
+  "classes": ["impervious_surface", "building", "low_vegetation", "tree", "car", "clutter"],
+  "mean": [123.675, 116.28, 103.53],
+  "std": [58.395, 57.12, 57.375],
+  "tile_size": 512,
+  "reduce_zero_label": true,
+  "images": "vaihingen/img_dir/val",
+  "masks": "vaihingen/ann_dir/val",
+  "tiles": 398,
+  "target": {"images": "vaihingen/img_dir/train", "masks": "vaihingen/ann_dir/train", "tiles": 344},
+  "adapter": {"adapter_dim": 64, "earth_dim": 32, "cutoff_ratio": 0.3, "scale": 0.05, "lora_alpha": 1.0},
+  "train": {
+    "images": "potsdamRGB/img_dir/train", "masks": "potsdamRGB/ann_dir/train", "tiles": 3456,
+    "seed": 0, "batch_size": 2, "micro_batch_size": 1,
+    "max_updates": 20000, "val_interval_updates": 2000, "log_interval": 50,
+    "optimizer": {"lr": 0.0001, "weight_decay": 0.05, "betas": [0.9, 0.999], "eps": 1e-8},
+    "poly_power": 0.9,
+    "fisher": {"update_interval": 2000, "num_samples": 50, "num_adapters": 18},
+    "dacs": {"start_after": 4000, "ema_alpha": 0.99, "mix_weight": 0.5},
+    "augmentation": {"resize_ratio": [0.5, 2.0], "cat_max_ratio": 0.75, "flip_prob": 0.5, "photometric": true},
+    "loss": {"cls_weight": 2.0, "mask_weight": 5.0, "dice_weight": 5.0, "no_object_weight": 0.1,
+             "num_points": 12544, "oversample_ratio": 3.0, "importance_sample_ratio": 0.75}
+  }
+}

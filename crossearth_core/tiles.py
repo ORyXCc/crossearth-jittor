@@ -20,6 +20,14 @@ def normalize_rgb(rgb, mean, std):
     return np.ascontiguousarray(((rgb - mean) / std).transpose(2, 0, 1)[None])
 
 
+def label_ids(raw, config):
+    if config.get("reduce_zero_label", True):
+        raw = np.where((raw == 0) | (raw == 255), 255, raw - np.uint8(1)).astype(np.uint8)
+    if np.any((raw >= len(config["classes"])) & (raw != 255)):
+        raise ValueError("Mask contains an unknown class ID")
+    return raw
+
+
 def load_tile(image, mask, config):
     with Image.open(image) as f:
         rgb = np.asarray(f.convert("RGB"), dtype=np.float32)
@@ -29,10 +37,4 @@ def load_tile(image, mask, config):
     if rgb.shape != (size, size, 3) or raw.shape != (size, size) or raw.dtype != np.uint8:
         raise ValueError(f"Expected a {size}x{size} image and single-channel label: {image}, {mask}")
     x = normalize_rgb(rgb, config["mean"], config["std"])
-    if config.get("reduce_zero_label", True):
-        gt = np.where((raw == 0) | (raw == 255), 255, raw - np.uint8(1)).astype(np.uint8)
-    else:
-        gt = raw
-    if np.any((gt >= len(config["classes"])) & (gt != 255)):
-        raise ValueError(f"Unknown class in {mask}")
-    return x, gt
+    return x, label_ids(raw, config)

@@ -56,3 +56,21 @@
 | `dg_u2r.pth` | [Hugging Face 下载](https://huggingface.co/OryXcc/Earth-Adapter-Jittor/resolve/24a6c60abed88e718a86cc70462664ef15b28208/dg_u2r.pth) |
 | `dg_v2p.pth` | [Hugging Face 下载](https://huggingface.co/OryXcc/Earth-Adapter-Jittor/resolve/24a6c60abed88e718a86cc70462664ef15b28208/dg_v2p.pth) |
 | `dinov2_earth_patch16.pth` | [Hugging Face 下载](https://huggingface.co/OryXcc/Earth-Adapter-Jittor/resolve/24a6c60abed88e718a86cc70462664ef15b28208/dinov2_earth_patch16.pth) |
+
+## 训练初始权重与产物
+
+### 光学模型训练
+
+CrossEarth、CrossEarth-Gate 和 Earth-Adapter 都从共享的 DINOv2-L/16 骨干开始训练。在仓库根目录下载一次即可。
+
+```bash
+hf download OryXcc/Earth-Adapter-Jittor dinov2_earth_patch16.pth --local-dir earth-adapter/checkpoints
+```
+
+### SAR 下游微调
+
+在独立的 Conda 转换环境中，将官方持续预训练权重 `crossearthsar_vitl.pth` 转换为 `checkpoints/sar/cpt_model.pth`。这是 SAR 训练配置中 `backbone` 的默认路径。[安装转换环境](../convert/README.md#安装转换环境) · [下载与转换命令](../convert/README.md#sar-训练初始权重)
+
+### 训练产物
+
+本地训练流程使用 `latest.pkl` 续训。测试时，将最后保存或验证 mIoU 最高的任务权重与训练时的骨干配套使用。各项目 README 列出了对应的权重文件名。[训练索引](../README.md#训练)

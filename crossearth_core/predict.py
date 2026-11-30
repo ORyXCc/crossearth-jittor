@@ -51,7 +51,7 @@ def main(variant=None):
     parser.add_argument("--label-offset", type=int, choices=(0, 1), default=0)
     args = parser.parse_args()
     validate_backbone(parser, args)
-    inputs = (args.image, args.checkpoint, args.backbone)
+    inputs = (args.image, args.checkpoint, args.backbone, args.task_weights)
     if args.output.suffix.lower() != ".png" or any(
         args.output.resolve() == p.resolve() for p in inputs if p is not None
     ):
@@ -68,7 +68,7 @@ def main(variant=None):
     cfg = json.loads(args.config.read_text()) if variant == "earth_adapter" else None
     normalization = {"mean": cfg["mean"], "std": cfg["std"]} if cfg is not None else {}
     with jt.no_grad():
-        model = load_model(args.variant, args.checkpoint, args.backbone, config=cfg)
+        model = load_model(args.variant, args.checkpoint, args.backbone, config=cfg, task_weights=args.task_weights)
         mask = predict(model, rgb, **normalization)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(mask + args.label_offset).save(args.output)

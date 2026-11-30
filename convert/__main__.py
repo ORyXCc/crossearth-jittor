@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 
 from . import convert_crossearth, convert_dinov2
@@ -20,6 +21,9 @@ def main():
         parser.error("crossearth_gate requires --backbone with the converted earth_patch16 weights")
     if args.backbone and args.variant not in ("crossearth", "crossearth_gate"):
         parser.error("--backbone is only used with crossearth or crossearth_gate")
+    # The converter validates weights on CPU, even with a CUDA build of PyTorch.
+    os.environ.setdefault("nvcc_path", "")
+    os.environ.setdefault("use_mkl", "0")
     if args.variant in variants:
         output = convert_crossearth(args.source, args.output, args.torch_python, args.backbone,
                                     variant=args.variant, cutoff_ratio=args.cutoff_ratio)

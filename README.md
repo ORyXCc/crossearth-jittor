@@ -59,11 +59,11 @@ python -m crossearth.evaluate --checkpoint checkpoints/loveda_r2u.pth \
   --output work_dirs/loveda_r2u.json
 ```
 
-### V100 推理结果
+#### V100 推理结果
 
 我们在 NVIDIA Tesla V100（32 GB）上完成了 20 项整集推理评测。[下载结果总表（CSV）](docs/results.csv)
 
-#### CrossEarth
+##### CrossEarth
 
 | 数据集 | 源域 → 目标域 | 验证影像数 | PyTorch mIoU（%） | Jittor mIoU（%） |
 | --- | --- | ---: | ---: | ---: |
@@ -72,7 +72,7 @@ python -m crossearth.evaluate --checkpoint checkpoints/loveda_r2u.pth \
 | LoveDA | Rural → Urban | 677 | 57.94 | 57.94 |
 | LoveDA | Urban → Rural | 992 | 46.62 | 46.62 |
 
-#### CrossEarth-SAR-L
+##### CrossEarth-SAR-L
 
 | 源极化 → 目标极化 | 验证图块数 | PyTorch mIoU（%） | Jittor mIoU（%） |
 | --- | ---: | ---: | ---: |
@@ -81,7 +81,7 @@ python -m crossearth.evaluate --checkpoint checkpoints/loveda_r2u.pth \
 | HH → Full | 309 | 69.78 | 69.78 |
 | Full → HH | 309 | 68.95 | 68.95 |
 
-#### CrossEarth-Gate
+##### CrossEarth-Gate
 
 | 数据集 | 源域 → 目标域 | 验证图块数 | PyTorch mIoU（%） | Jittor mIoU（%） |
 | --- | --- | ---: | ---: | ---: |
@@ -90,7 +90,7 @@ python -m crossearth.evaluate --checkpoint checkpoints/loveda_r2u.pth \
 | LoveDA | Rural → Urban | 2708 | 56.50 | 56.50 |
 | LoveDA | Urban → Rural | 3968 | 49.12 | 49.12 |
 
-#### Earth-Adapter
+##### Earth-Adapter
 
 | 设置 | 数据集 | 源域 → 目标域 | 验证图块数 | PyTorch mIoU（%） | Jittor mIoU（%） |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -103,27 +103,69 @@ python -m crossearth.evaluate --checkpoint checkpoints/loveda_r2u.pth \
 | DG | LoveDA | Rural → Urban | 2708 | 59.02 | 59.02 |
 | DG | LoveDA | Urban → Rural | 3968 | 45.66 | 45.66 |
 
-### 分割效果
+#### 分割效果
 
-#### CrossEarth 在 LoveDA 上的预测
+##### CrossEarth 在 LoveDA 上的预测
 
 ![LoveDA 的城区街道和乡村河道，依次展示输入影像、人工标注与 CrossEarth 预测](docs/figures/loveda-crossearth.png)
 
-#### CrossEarth-SAR-L 在不同极化输入上的预测
+##### CrossEarth-SAR-L 在不同极化输入上的预测
 
 ![两个 SAR 图块的全极化和单极化输入、人工标注与 CrossEarth-SAR-L 预测](docs/figures/sar-polarization.png)
 
-#### Gate 与 Earth-Adapter 在相同 LoveDA 图块上的预测
+##### Gate 与 Earth-Adapter 在相同 LoveDA 图块上的预测
 
 ![LoveDA 两个 512×512 图块的输入、人工标注、CrossEarth-Gate 和 Earth-Adapter 预测](docs/figures/loveda-adapters.png)
 
-#### Vaihingen 与 Potsdam 的跨城市预测
+##### Vaihingen 与 Potsdam 的跨城市预测
 
 ![Vaihingen 街区和 Potsdam 道路车辆的三列 Jittor 预测对照](docs/figures/isprs-adapters.png)
 
+### 训练
+
+各子项目的训练说明包含数据准备、配置文件、断点续训和验证方法。
+
+| 项目 | 训练任务 | 源域 → 目标域 |
+| --- | --- | --- |
+| [CrossEarth](crossearth/README.md#训练) | 监督域泛化 | Potsdam RGB → Vaihingen IRRG |
+| [CrossEarth-SAR-L](crossearth-sar/README.md#训练) | 跨极化微调 | AIR-PolSAR-Seg-2.0 的 VV → Full |
+| [CrossEarth-Gate](crossearth-gate/README.md#训练) | 域适应 | Potsdam RGB → Vaihingen IRRG |
+| [Earth-Adapter](earth-adapter/README.md#训练) | 域泛化 | Potsdam RGB → Vaihingen IRRG |
+
+#### CrossEarth-Gate 训练示例
+
+以 Potsdam RGB → Vaihingen IRRG 域适应为例，模型使用 Potsdam 标签学习源域分割，并用 EMA 教师为 Vaihingen 训练图块生成伪标签。将 `potsdamRGB/` 和 `vaihingen/` 放在 `data/Geo_dataset/` 下，然后从仓库根目录运行以下命令。[训练数据目录](docs/data.md#训练数据) · [初始权重](docs/weights.md#光学模型训练)
+
+```bash
+python -m pip install -r requirements-train.txt
+hf download OryXcc/Earth-Adapter-Jittor dinov2_earth_patch16.pth --local-dir earth-adapter/checkpoints
+python -m crossearth-gate.train --config crossearth-gate/configs/DA/pr2vi_train.json \
+  --data-root data/Geo_dataset \
+  --backbone earth-adapter/checkpoints/dinov2_earth_patch16.pth \
+  --work-dir work_dirs/gate_pr2vi
+```
+
+默认更新参数 20,000 次，每 2,000 次更新验证一次。另有 500 个批次用于 Fisher 梯度统计，训练日志因此共计 20,500 次迭代。损失和验证指标保存在 `work_dirs/gate_pr2vi/metrics.jsonl`。[断点续训与测试](crossearth-gate/README.md#训练)
+
+#### 训练复现结果
+
+三组实验均从 Potsdam RGB 迁移到 Vaihingen IRRG。每个模型分别用 PyTorch 和 Jittor 在单张 V100 上训练一次。表中六类 mIoU 由各自的最终检查点在全部 398 张 Vaihingen 验证图块上独立测得。Gate 和 Earth-Adapter 使用保留边界的标注，CrossEarth 使用去边界标注。
+
+| 模型与训练任务 | PyTorch mIoU（%） | Jittor mIoU（%） |
+| --- | ---: | ---: |
+| CrossEarth-Gate（域适应） | 66.85 | 67.18 |
+| Earth-Adapter（域泛化） | 60.91 | 60.05 |
+| CrossEarth（监督域泛化基线） | 46.32 | 40.86 |
+
+**与论文训练设置的差异**
+
+- **CrossEarth-Gate** 沿用论文的 512×512 图块、有效批量 2 和 20,000 步训练。PyTorch 每步处理 2 对源域与目标域图块，Jittor 每次处理 1 对，累积 2 次再更新。论文正文给出的解码器和适配模块学习率为 `1e-5`，两端复现均采用作者 P2V 公开配置的 `1e-4`。[论文实验设置](https://arxiv.org/html/2511.20302v3) · [作者 P2V 配置](https://github.com/ShileiCao/CrossEarth-Gate/blob/main/configs/DA/dinov2/crossearth_gate/pr2vi.py#L27)
+- **Earth-Adapter** 沿用作者的 P2V 域泛化配置，训练 20,000 步。PyTorch 每步处理 4 张源域图块，Jittor 逐张累积 4 次再更新。论文表 1 的 P2V 结果对应作者第 6,000 步的最佳检查点，本表取第 20,000 步。[论文表 1](https://arxiv.org/html/2504.06220v3) · [作者训练日志](https://github.com/VisionXLab/Earth-Adapter/blob/main/training_log/dg_p2v.log#L5233)
+- **CrossEarth** 沿用论文的 batch size 1 和 30,000 步设置。两端均只用源域分割监督训练 LoRAReins 和 Mask2Former。论文完整方法还包含 Earth-Style Injection、掩码图像建模和一致性损失。[CrossEarth 论文](https://arxiv.org/html/2410.22629v3#S5.SS1)
+
 ## Notice
 
-使用 `convert` 将 PyTorch 权重转换为 Jittor 权重，具体用法见[权重转换说明](convert/README.md)。
+原项目发布的 PyTorch 权重可在独立的 Conda 环境中转换，步骤见[权重转换说明](convert/README.md)。
 
 ## ToDo List
 
@@ -131,4 +173,4 @@ python -m crossearth.evaluate --checkpoint checkpoints/loveda_r2u.pth \
 | --- | :---: |
 | CrossEarth 系列的 Jittor 模型实现 | ✅ |
 | 基于 Jittor 的推理与评测 | ✅ |
-| 基于 Jittor 的训练 | |
+| 基于 Jittor 的训练 | [训练指南](#训练) |

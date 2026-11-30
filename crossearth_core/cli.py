@@ -10,7 +10,9 @@ def add_model_arguments(parser, variant):
                             default="crossearth")
     else:
         parser.set_defaults(variant=variant)
+    parser.set_defaults(task_weights=None)
     if variant == "earth_adapter":
+        parser.add_argument("--task-weights", type=Path, help="Use an exported training task checkpoint")
         parser.add_argument("--checkpoint-dir", dest="checkpoint", type=Path,
                             default=ROOT / "earth-adapter" / "checkpoints",
                             help="Directory with the task weights and dinov2_earth_patch16.pth")

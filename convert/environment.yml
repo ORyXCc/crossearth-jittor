@@ -1,0 +1,13 @@
+name: crossearth-convert
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python>=3.10,<3.12
+  - numpy<2
+  - gxx>=11,<13
+  - pip
+  - pip:
+      - jittor
+      - mmengine
+      - huggingface-hub>=0.34

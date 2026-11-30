@@ -1,0 +1,88 @@
+{
+  "task": "sar_vv2f",
+  "classes": [
+    "water",
+    "vegetation",
+    "ground",
+    "road",
+    "building",
+    "mountain"
+  ],
+  "tile_size": 512,
+  "mean": [
+    123.675,
+    116.28,
+    103.53
+  ],
+  "std": [
+    58.395,
+    57.12,
+    57.375
+  ],
+  "reduce_zero_label": false,
+  "backbone": "checkpoints/sar/cpt_model.pth",
+  "train": {
+    "root": "traindata/train",
+    "images": "image_vv",
+    "masks": "gt",
+    "tiles": 1233,
+    "seed": 42,
+    "batch_size": 2,
+    "max_iters": 40000,
+    "log_interval": 50,
+    "checkpoint_interval": 5000,
+    "val_interval": 5000,
+    "optimizer": {
+      "lr": 0.0001,
+      "weight_decay": 0.05,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "eps": 1e-8
+    },
+    "poly_end": 40000,
+    "poly_power": 0.9,
+    "augmentation": {
+      "resize_scales": [
+        256,
+        307,
+        358,
+        409,
+        460,
+        512,
+        563,
+        614,
+        665,
+        716,
+        768,
+        819,
+        870,
+        921,
+        972,
+        1024
+      ],
+      "cat_max_ratio": 0.75,
+      "flip_prob": 0.5,
+      "photometric": true
+    },
+    "loss": {
+      "cls_weight": 2,
+      "mask_weight": 5,
+      "dice_weight": 5,
+      "no_object_weight": 0.1,
+      "num_points": 12544,
+      "oversample_ratio": 3,
+      "importance_sample_ratio": 0.75
+    },
+    "suffix": ".tiff"
+  },
+  "val": {
+    "root": "testdata/val",
+    "images": "image_RGB",
+    "masks": "gt",
+    "tiles": 309,
+    "suffix": ".tiff"
+  },
+  "cuda_managed": true
+}
